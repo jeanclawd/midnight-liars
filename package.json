@@ -1,0 +1,19 @@
+{
+  "name": "midnight-liars",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/rules.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.1",
+    "@fontsource/limelight": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0",
+    "trystero": "^0.27.1",
+    "ws": "^8.23.4"
+  },
+  "private": true
+}
