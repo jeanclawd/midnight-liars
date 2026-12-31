@@ -1,0 +1,16 @@
+{
+  "name": "Midnight Liars",
+  "short_name": "Midnight Liars",
+  "description": "A 3D liar's dice game for New Year's Eve. Phones connect directly, with no game server.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12071c",
+  "theme_color": "#12071c",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

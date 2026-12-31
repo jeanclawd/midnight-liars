@@ -1,13 +1,21 @@
 # Midnight Liars
 
 A 3D liar's dice game for New Year's Eve, for 2 to 6 phones, in English and French.
-Everything is one file, `index.html`. All graphics are generated in code with Three.js.
+The whole game is in `index.html`; the other files make it installable and playable offline against bots.
+All graphics are generated in code with Three.js.
 
 ## Play
 
 1. Open the page over https and tap **Host a table**.
 2. Friends scan the QR code, or enter the five-letter table code.
 3. Keep the host's screen on: that phone runs the game.
+
+## Install
+
+- **Android and desktop Chrome or Edge:** tap **Install the app** on the first screen.
+- **iPhone and iPad:** in the browser, tap Share, then **Add to Home Screen**.
+
+Playing with friends always needs a network, to introduce the phones to each other.
 
 ## How it connects
 
