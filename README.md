@@ -1,5 +1,9 @@
 # Midnight Liars
 
+[![Three dice tumbling onto a green table under fireworks](thumbnail.jpg)](https://jeanclawd.github.io/midnight-liars/)
+
+**[Play now](https://jeanclawd.github.io/midnight-liars/)**
+
 A 3D liar's dice game for New Year's Eve, for 2 to 6 phones, in English and French.
 The whole game is in `index.html`; the other files make it installable and playable offline against bots.
 All graphics are generated in code with Three.js.

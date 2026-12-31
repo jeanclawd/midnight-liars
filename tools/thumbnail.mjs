@@ -1,0 +1,34 @@
+// Renders the link preview image with Three.js: node tools/thumbnail.mjs
+import {chromium} from 'playwright';import {build} from 'esbuild';import fs from 'fs';
+const entry=`
+import * as T from 'three';import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+const PIPS={1:[[.5,.5]],2:[[.27,.27],[.73,.73]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],5:[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],6:[[.27,.22],[.27,.5],[.27,.78],[.73,.22],[.73,.5],[.73,.78]]};
+let s=77;const R=(a=0,b=1)=>a+(s=s*16807%2147483647)/2147483647*(b-a),W=1200,H=630;
+// sky, fireworks and an out-of-focus city, painted in 2D
+const g=document.querySelector('#bg').getContext('2d');let gr=g.createLinearGradient(0,0,0,430);gr.addColorStop(0,'#12071c');gr.addColorStop(.55,'#4a1742');gr.addColorStop(1,'#a53a5c');g.fillStyle=gr;g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';
+for(const [x,y,r,c] of [[1040,120,150,'#ff8fc0'],[640,95,105,'#ffd98a'],[840,70,70,'#ff6b4a'],[150,95,80,'#b59bff']]){const h=g.createRadialGradient(x,y,0,x,y,r*1.3);h.addColorStop(0,c+'55');h.addColorStop(1,c+'00');g.fillStyle=h;g.fillRect(x-r*2,y-r*2,r*4,r*4);
+ for(let i=0;i<46;i++){const a=i/46*6.283+R(-.05,.05),q=r*R(.72,1.05);for(let k=0;k<26;k++){const u=k/25,e=.22+.78*u;g.globalAlpha=u*u*.95;g.fillStyle=k>22?'#fff6dc':c;g.beginPath();g.arc(x+Math.cos(a)*q*e,y+Math.sin(a)*q*e+u*u*r*.13,.8+u*1.5,0,7);g.fill()}}}
+g.globalAlpha=1;g.globalCompositeOperation='source-over';g.filter='blur(3px)';
+for(const [tone,lo,hi,lit] of [['#35112f',90,210,.25],['#170818',50,150,.4]]){let x=-20;while(x<W+20){const w=R(38,86),h=R(lo,hi);g.fillStyle=tone;g.fillRect(x,430-h,w+1,h+60);for(let yy=440-h;yy<430;yy+=17)for(let xx=x+7;xx<x+w-9;xx+=13)if(R()<lit){g.fillStyle=['#ffcf7a','#ffb35c','#ffe6b8','#ff9f8a'][R(0,4)|0];g.globalAlpha=R(.5,1);g.fillRect(xx,yy,6,8);g.globalAlpha=1}x+=w}}
+g.filter='none';
+// dice
+const ren=new T.WebGLRenderer({canvas:document.querySelector('#gl'),alpha:true,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(2);ren.setSize(W,H,false);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,W/H,.1,100);cam.position.set(0,3.1,11.5);cam.lookAt(0,1.15,0);sc.environment=new T.PMREMGenerator(ren).fromScene(new RoomEnvironment(),.04).texture;sc.environmentIntensity=.35;
+const key=new T.SpotLight('#ffe3bd',420,40,.6,.8);key.position.set(-5,9.5,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0004;key.target.position.set(1.5,0,0);sc.add(key,key.target);
+for(const [c,i,x,y,z] of [['#ff4f8b',90,7,3,-3.5],['#8d6bff',45,-5,2.5,-4],['#ffb060',22,1,4.5,6.5]]){const l=new T.PointLight(c,i,30);l.position.set(x,y,z);sc.add(l)}
+const faceTex=(n,bump)=>{const c=document.createElement('canvas'),S=c.width=c.height=512,q=c.getContext('2d');q.fillStyle=bump?'#fff':'#fff1d8';q.fillRect(0,0,S,S);for(const [x,y] of PIPS[n]){const r=S*(n===1?.14:.095);if(bump){const h=q.createRadialGradient(x*S,y*S,0,x*S,y*S,r);h.addColorStop(0,'#000');h.addColorStop(.75,'#333');h.addColorStop(1,'#fff');q.fillStyle=h}else q.fillStyle='#2a1030';q.beginPath();q.arc(x*S,y*S,r,0,7);q.fill()}const t=new T.CanvasTexture(c);t.anisotropy=16;if(!bump)t.colorSpace=T.SRGBColorSpace;return t};
+const mats=[1,6,2,5,3,4].map(n=>new T.MeshPhysicalMaterial({map:faceTex(n),bumpMap:faceTex(n,1),bumpScale:7,roughness:.3,clearcoat:.7,clearcoatRoughness:.15})),geo=new RoundedBoxGeometry(1,1,1,10,.13);
+const die=(size,x,y,z,rx,ry,rz)=>{const m=new T.Mesh(geo,mats);m.scale.setScalar(size);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;sc.add(m);return m};
+die(2.25,2.75,2.02,.2,.5,-.62,.34);die(1.15,.55,.575,1.5,0,.5,0);die(1.05,4.35,.525,2.1,0,-.42,Math.PI/2);
+const c=document.createElement('canvas');c.width=c.height=1024;const f=c.getContext('2d');f.fillStyle='#0f6352';f.fillRect(0,0,1024,1024);for(let i=0;i<60000;i++){f.fillStyle=R()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.09)';f.fillRect(R(0,1024),R(0,1024),2,2)}const felt=new T.CanvasTexture(c);felt.colorSpace=T.SRGBColorSpace;felt.wrapS=felt.wrapT=T.RepeatWrapping;felt.repeat.set(3,3);felt.anisotropy=16;
+const top=new T.Mesh(new T.CircleGeometry(11,160),new T.MeshStandardMaterial({map:felt,roughness:.95}));top.rotation.x=-Math.PI/2;top.position.z=5.6;top.receiveShadow=true;sc.add(top);
+for(const [r,t,col,m] of [[11.12,.2,'#5a2320',.1],[10.84,.035,'#ffd98a',.8]]){const e=new T.Mesh(new T.TorusGeometry(r,t,24,220),new T.MeshStandardMaterial({color:col,metalness:m,roughness:.3}));e.rotation.x=Math.PI/2;e.position.z=5.6;e.castShadow=true;sc.add(e)}
+const cols=['#ff6b4a','#22b8a6','#f6c445','#b59bff','#ff8fc0'];for(let i=0;i<150;i++){const m=new T.Mesh(new T.CircleGeometry(.055,14),new T.MeshStandardMaterial({color:cols[i%5],side:T.DoubleSide,roughness:.7}));const up=i<34;m.position.set(R(-6,6.5),up?R(.6,4.6):.01+i*1e-4,up?R(-1,3.4):R(-3.5,5));m.rotation.set(up?R(0,6):-Math.PI/2,up?R(0,6):0,0);m.castShadow=true;sc.add(m)}
+ren.render(sc,cam);document.fonts.load('100px Limelight').then(()=>{window.done=1});`;
+const js=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,write:false,format:'iife',minify:true})).outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const font=(n,f)=>`@font-face{font-family:${n};src:url(data:font/woff2;base64,${fs.readFileSync('node_modules/'+f).toString('base64')})}`;
+const html=`<!DOCTYPE html><meta charset="utf-8"><style>${font('Limelight','@fontsource/limelight/files/limelight-latin-400-normal.woff2')}${font('Outfit','@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2')}*{margin:0}body{width:1200px;height:630px;overflow:hidden;position:relative}canvas{position:absolute;inset:0;width:1200px;height:630px}div{position:absolute;left:64px;top:150px;color:#fff;text-shadow:0 3px 26px rgba(18,7,28,.85)}h1{font:118px/1 Limelight}p{font:500 34px/1.25 Outfit;margin-top:20px;color:#ffe3c4}</style><canvas id="bg" width="1200" height="630"></canvas><canvas id="gl"></canvas><div><h1>Midnight<br>Liars</h1><p>Roll. Bluff. Get caught.</p></div><script>${js}</script>`;
+const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:1200,height:630}});p.on('pageerror',e=>console.error(e.message));await p.setContent(html);await p.waitForFunction(()=>window.done,null,{timeout:90000});await p.waitForTimeout(500);
+await p.screenshot({path:'thumbnail.jpg',type:'jpeg',quality:86});await b.close();
