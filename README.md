@@ -24,10 +24,14 @@ Playing with friends always needs a network, to introduce the phones to each oth
 ## How it connects
 
 Phones talk directly to each other over WebRTC. Public Nostr relays, through
-[Trystero](https://github.com/dmotz/trystero), only introduce them. The host checks
+[Trystero](https://github.com/dmotz/trystero), introduce them. The host checks
 every move and never sends a player anyone else's dice before the reveal.
 
-If a network blocks direct connections, add a TURN server to `TURN_SERVERS` in `src/net.js` and rebuild.
+Some networks block direct connections, even between two phones on the same Wi-Fi.
+After about five seconds without one, the game sends its moves through the same public
+relays instead (`src/relay.js`). They are encrypted with a separate key for each phone,
+so neither the relays nor the other players can read them. If a direct connection
+appears later, the game switches to it.
 
 ## Develop
 
@@ -36,6 +40,7 @@ npm install
 node build.mjs          # writes index.html from src/
 node test/rules.cjs     # simulates 3,000 games
 node test/relay.cjs     # local relay and web server, for test/p2p.mjs
+node test/p2p.mjs       # a whole game on 4 phones; BLOCK=1 without direct connections
 ```
 
 ## Licence

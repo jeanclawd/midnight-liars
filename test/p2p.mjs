@@ -1,7 +1,9 @@
+// BLOCK=1: no direct connection is possible, so everything goes through the relay. LIVE=1: real public relays.
+// FLAT=1: without the 3D table, for a small machine.
 import {chromium} from 'playwright';import assert from 'assert';
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns']});
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns']});
 const T0=Date.now(),log=(...a)=>console.log(((Date.now()-T0)/1000).toFixed(1),...a),sleep=t=>new Promise(r=>setTimeout(r,t));
-const errs=[];const mk=async(n)=>{const c=await b.newContext({viewport:{width:360,height:660},locale:n==='Ana'?'fr-FR':'en-GB'});await c.addInitScript(()=>{window.NYE_RELAYS=['ws://localhost:8124'];window.NYE_DEBUG=1});const p=await c.newPage();p.nm=n;p.ctx=c;p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.text().startsWith('[net]')&&/error/.test(m.text()))log(n,m.text())});return p};
+const errs=[];const mk=async(n)=>{const c=await b.newContext({viewport:{width:360,height:660},locale:n==='Ana'?'fr-FR':'en-GB'});await c.addInitScript(([block,live])=>{if(!live)window.NYE_RELAYS=['ws://localhost:8124'];window.NYE_DEBUG=1;if(block){const O=RTCPeerConnection;window.RTCPeerConnection=class extends O{constructor(x){super({...x,iceTransportPolicy:'relay'})}}}},[!!process.env.BLOCK,!!process.env.LIVE]);if(process.env.FLAT)await c.route('http://localhost:8123/',async r=>{const x=await r.fetch();r.fulfill({response:x,body:(await x.text()).replace('const Scene = ','const Scene = new Proxy({}, { get: () => () => {} }), Scene3D = () => ')})});const p=await c.newPage();p.nm=n;p.ctx=c;p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if((m.text().startsWith('[net]')&&/error/.test(m.text()))||m.text().startsWith('[relay]'))log(n,m.text())});return p};
 const last=p=>p.evaluate(()=>window.nyeLog?.length?JSON.parse(window.nyeLog.at(-1)):null);
 const host=await mk('Host');await host.goto('http://localhost:8123/');await host.fill('#name','Host');await host.click('[data-a=host]');await host.waitForSelector('.qr');
 const code=await host.textContent('.big');log('code',code);
@@ -11,7 +13,7 @@ await host.screenshot({path:'test/l1.png'});await gs[0].screenshot({path:'test/l
 await host.click('[data-x="3"][data-a=dice]');await host.click('[data-a=start]');
 const all=[host,...gs];let dropped=false,rehost=false,rev=0,shotTurn=false,over=false,off=null;
 const click=(p,s)=>p.evaluate(s=>{const e=document.querySelector(s);if(e&&!e.disabled){e.click();return true}return false},s);
-for(let k=0;k<900&&!over;k++){
+for(let k=0;k<(process.env.FLAT?6000:900)&&!over;k++){
  for(const p of all){ if(p===off)continue; const v=await last(p);if(!v)continue;
   if(v.phase==='roll')await click(p,'[data-a=roll]');
   if(v.phase==='bid'&&v.turn===v.me){const tot=v.players.reduce((n,x)=>n+x.count,0);if(!shotTurn&&v.bid){shotTurn=true;await sleep(900);await p.screenshot({path:'test/t1.png'})}
